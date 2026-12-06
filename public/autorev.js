@@ -27,8 +27,19 @@
   }
   const ensure = () => { const v = (typeof calcKey === 'function' ? calcKey() : '') + '|' + JSON.stringify(cfg().o); if (AR.all == null || AR.ver !== v) { AR.all = scan(); AR.ver = v; } return AR.all; };
 
-  const openRef = a => { if (a.refType === 'cash') location.hash = '#/cash'; else location.hash = '#/inv/' + a.refId; };
+  // فتح الفاتورة على السطر الغلط بالظبط وتحديده
+  const hiLine = (id, line) => {
+    if (location.hash !== '#/inv/' + id) location.hash = '#/inv/' + id;
+    let n = 0; const iv = setInterval(() => {
+      const el = document.querySelector('input[data-i="' + line + '"][data-f="qty"]');
+      if (el) { clearInterval(iv); try { const tr = el.closest('tr'); if (tr) { tr.classList.add('recv-hit'); tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); } el.focus({ preventScroll: true }); el.select(); } catch (e) {} }
+      else if (++n > 40) clearInterval(iv);
+    }, 70);
+  };
+  const openRef = a => { if (a.refType === 'cash') location.hash = '#/cash/' + a.refId; else if (a.line != null) hiLine(a.refId, a.line); else location.hash = '#/inv/' + a.refId; };
   const typeLbl = a => a.refType === 'cash' ? 'خزينة' : (a.invType === 'purchase' ? 'شراء' : a.invType === 'pret' ? 'مرتجع شراء' : a.invType === 'sret' ? 'مرتجع بيع' : 'بيع');
+  // سطر تفاصيل إضافي (الطرف / الخزينة)
+  const ctxLine = a => { const b = []; if (a.refType === 'cash' && a.safe && typeof safeName === 'function') { const s = safeName(a.safe); if (s && s !== '—') b.push('خزينة ' + s); } if (a.party && typeof partyName === 'function') { const pn = partyName(a.party); if (pn) b.push(pn); } return b.join(' · '); };
 
   window.vAutoRev = function () {
     setTitle('المراجعة الآلية');
@@ -67,14 +78,15 @@
           <button class="btn s" id="arRescan">↻ إعادة الفحص</button>
         </div>
       </div>
-      <div class="tw"><table class="t"><thead><tr><th style="width:40px"></th><th style="width:90px">النوع</th><th style="width:70px">رقم</th><th>الملاحظة</th><th style="width:150px"></th></tr></thead><tbody>
+      <div class="tw"><table class="t"><thead><tr><th style="width:40px"></th><th style="width:85px">النوع</th><th style="width:55px">رقم</th><th style="width:92px">التاريخ</th><th>تفاصيل الملاحظة</th><th style="width:150px"></th></tr></thead><tbody>
         ${list.length ? list.slice(0, 500).map(a => { const k = akey(a); return `<tr>
           <td style="text-align:center">${a.sev === 'err' ? '<span class="tag bad" title="خطأ">✕</span>' : '<span class="tag" style="background:var(--gold,#b8860b);color:#fff" title="تحذير">!</span>'}</td>
           <td>${typeLbl(a)}</td>
           <td class="num">${esc(a.no || '')}</td>
-          <td>${esc(a.msg || '')}</td>
+          <td class="small num">${esc(a.date || '')}</td>
+          <td>${esc(a.msg || '')}${ctxLine(a) ? `<div class="small muted">${esc(ctxLine(a))}</div>` : ''}</td>
           <td><button class="btn s" data-aropen="${esc(k)}">فتح</button> <button class="btn s" data-ardone="${esc(k)}" title="${AR.showDone ? 'رجّعه للقائمة' : 'علّمه كمراجَع واشيله'}">${AR.showDone ? '↺' : '✓ مراجَع'}</button></td>
-        </tr>`; }).join('') : `<tr><td colspan="5"><div class="empty" style="padding:34px"><b>مفيش قيم شاذة ${AR.showDone ? 'مُراجَعة' : ''}</b>${AR.showDone ? '' : 'كل الفواتير والحسابات سليمة حسب القواعد الحالية 👍'}</div></td></tr>`}
+        </tr>`; }).join('') : `<tr><td colspan="6"><div class="empty" style="padding:34px"><b>مفيش قيم شاذة ${AR.showDone ? 'مُراجَعة' : ''}</b>${AR.showDone ? '' : 'كل الفواتير والحسابات سليمة حسب القواعد الحالية 👍'}</div></td></tr>`}
       </tbody></table></div>
       ${list.length > 500 ? `<p class="small muted">بيظهر أول 500 من ${list.length}.</p>` : ''}
     </div>`;
