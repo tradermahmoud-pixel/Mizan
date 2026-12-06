@@ -43,7 +43,7 @@
 
   window.vAutoRev = function () {
     setTitle('المراجعة الآلية');
-    const admin = !!(window.S && S.isAdmin);
+    const admin = !!(typeof S !== 'undefined' && S.isAdmin);
     const all = ensure();
     const nErr = all.filter(a => a.sev === 'err').length, nWarn = all.length - nErr;
     const doneN = Object.keys(AR.done).length;
@@ -103,7 +103,7 @@
   };
 
   function openCfg() {
-    if (!(window.S && S.isAdmin)) return;
+    if (!(typeof S !== 'undefined' && S.isAdmin)) return;
     const r = (settings().review) || {};
     const v = k => (r[k] != null && r[k] !== '') ? r[k] : RULES.DEF[k];
     modal(`<h2 style="margin:0 0 4px">إعدادات المراجع الآلي</h2>
