@@ -804,7 +804,7 @@ function render_(){
   lastR=performance.now();computePerms();ensureMember();
   const {p,a}=route();renderShell(p);syncBadge();try{pqPill()}catch(e){}try{window.MZ_DLV&&MZ_DLV.tick()}catch(e){}try{window.MZ_RT&&MZ_RT.tick()}catch(e){}
   if(!canRoute(p)){setTitle('غير مسموح');denied();return}
-  const V_={orgaout:()=>{location.replace('#/reports/orga_sales')},prep:vPrep,pick:(typeof vPick==='function'?vPick:vDash),routes:(typeof vRoutes==='function'?vRoutes:vDash),rets:(typeof vRets==='function'?vRets:vDash),track:(typeof vTrack==='function'?vTrack:vDash),flow:(typeof vFlow==='function'?vFlow:vDash),sret:()=>vEditor('sret'),pret:()=>vEditor('pret'),crm:(typeof vCrm==='function'?vCrm:vDash),accounts:(typeof vAccounts==='function'?vAccounts:vDash),dash:vDash,sale:()=>vEditor('sale'),purchase:()=>vEditor('purchase'),inv:()=>vEditor(null,a[0]),invoices:vInvoices,lines:vLines,products:vProducts,import:vImport,parties:vParties,cash:vCash,attendance:vAttendance,employees:vEmployees,payroll:vPayroll,reports:vReports,cheques:vCheques,orders:vOrders,barcode:vBarcode,countloc:(typeof vCountLoc==='function'?vCountLoc:vDash),pricing:(typeof vPricing==='function'?vPricing:vDash),drift:(typeof vDrift==='function'?vDrift:vDash),consrev:(typeof vConsRev==='function'?vConsRev:vDash),costrev:(typeof vCostRev==='function'?vCostRev:vDash),orgacode:(typeof vOrgaCode==='function'?vOrgaCode:vDash),audit:vAudit,autorev:(typeof vAutoRev==='function'?vAutoRev:vDash),users:vUsers,settings:vSettings};
+  const V_={orgaout:()=>{location.replace('#/reports/orga_sales')},prep:vPrep,pick:(typeof vPick==='function'?vPick:vDash),routes:(typeof vRoutes==='function'?vRoutes:vDash),rets:(typeof vRets==='function'?vRets:vDash),track:(typeof vTrack==='function'?vTrack:vDash),flow:(typeof vFlow==='function'?vFlow:vDash),sret:()=>vEditor('sret'),pret:()=>vEditor('pret'),crm:(typeof vCrm==='function'?vCrm:vDash),accounts:(typeof vAccounts==='function'?vAccounts:vDash),dash:vDash,sale:()=>vEditor('sale'),purchase:()=>vEditor('purchase'),inv:()=>vEditor(null,a[0]),invoices:vInvoices,lines:vLines,products:vProducts,import:vImport,parties:vParties,cash:()=>vCash(a[0]),attendance:vAttendance,employees:vEmployees,payroll:vPayroll,reports:vReports,cheques:vCheques,orders:vOrders,barcode:vBarcode,countloc:(typeof vCountLoc==='function'?vCountLoc:vDash),pricing:(typeof vPricing==='function'?vPricing:vDash),drift:(typeof vDrift==='function'?vDrift:vDash),consrev:(typeof vConsRev==='function'?vConsRev:vDash),costrev:(typeof vCostRev==='function'?vCostRev:vDash),orgacode:(typeof vOrgaCode==='function'?vOrgaCode:vDash),audit:vAudit,autorev:(typeof vAutoRev==='function'?vAutoRev:vDash),users:vUsers,settings:vSettings};
   const f=V_[p]||vDash;
   if(S.mode==='cloud'&&!allReady()){loadingView();return}
   if(S.mode==='loading'&&!S.data.products.size){$('#title').textContent='ميزان';$('#view').innerHTML='<div class="empty"><b>جارٍ تحميل البيانات…</b></div>';return}
@@ -2090,7 +2090,7 @@ const CATS_IN=['تحصيل من عميل','إيداع / رأس مال','إيرا
 let CF={from:'',to:'',safe:'',cat:'',q:'',n:300,kind:'',by:'cat',rg:'m',party:'',user:''};
 function cfRange(k){const t=today();const d=new Date(t);if(k==='t')return [t,t];if(k==='y'){const y=addDays(t,-1);return [y,y]}if(k==='w')return [addDays(t,-6),t];if(k==='m')return [t.slice(0,8)+'01',t];
   if(k==='pm'){const a=new Date(d.getFullYear(),d.getMonth()-1,1),b=new Date(d.getFullYear(),d.getMonth(),0);return [ds(a),ds(b)]}if(k==='yr')return [t.slice(0,4)+'-01-01',t];return ['','']}
-function vCash(){
+function vCash(openId){
   setTitle('الخزينة');const R=calc();const sl=safes();
   if(CF.rg&&CF.rg!=='c'){[CF.from,CF.to]=cfRange(CF.rg)}
   const who=c=>whoName(c.createdBy)||c.orgaUser||'';const pty=c=>partyName(c.partyId)||empName(c.empId)||c.acct||'';
@@ -2163,6 +2163,7 @@ function vCash(){
      <p>مقبوضات <b>${fmt(ti)}</b> · مدفوعات <b>${fmt(to)}</b> · الصافي <b>${fmt(ti-to)}</b> · ${shown.length} سند</p>
      <table><thead><tr><th>التاريخ</th><th>النوع</th><th>البند</th><th>الطرف</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${shown.map(c=>`<tr><td>${esc(c.date)}</td><td>${KN[c.kind]}</td><td>${esc(c.category||'')}</td><td>${esc(pty(c))}</td><td>${esc(c.note||'')}</td><td>${fmt(c.amount)}</td></tr>`).join('')}</tbody></table>`;setTimeout(()=>{try{window.print()}catch(e){}},50)};
   $$('[data-ce]').forEach(b=>b.onclick=()=>{const c={...G('cash',b.dataset.ce),id:b.dataset.ce};c.kind==='xfer'?xferModal(c):cashModal(c)});
+  if(openId){const o=G('cash',openId);if(o){const c={...o,id:openId};setTimeout(()=>{c.kind==='xfer'?xferModal(c):cashModal(c)},0)}try{history.replaceState(null,'','#/cash')}catch(e){}}
 }
 function cashModal(o){
   const c={date:today(),kind:'in',category:'',amount:'',partyId:'',empId:'',note:'',safe:defSafe(),...o};const cats=[...new Set([...(c.kind==='in'?CATS_IN:CATS_OUT),...L('cash').filter(x=>x.kind===c.kind&&!x.nocash).map(x=>x.category).filter(Boolean)])];if(!c.category)c.category=cats[0];
@@ -3000,8 +3001,8 @@ init();
 <script src="/draft.js?v=1"></script>
 <script src="/orgacard.js?v=3"></script>
 <script src="/orgacode.js?v=6"></script>
-<script src="/reviewrules.js?v=1"></script>
-<script src="/autorev.js?v=1"></script>
+<script src="/reviewrules.js?v=2"></script>
+<script src="/autorev.js?v=2"></script>
 <script src="/live.js?v=1"></script>
 <script src="/ui.js?v=4"></script>
 <script src="/ai.js?v=9"></script>

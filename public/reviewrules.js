@@ -88,10 +88,11 @@
     const out = [];
     if (!cash) return out;
     const amt = num(cash.amount);
-    const base = { refType: 'cash', refId: id, no: '', party: cash.partyId || '', date: cash.date || '' };
+    const base = { refType: 'cash', refId: id, no: '', party: cash.partyId || '', date: cash.date || '', safe: cash.safe || '', cashKind: cash.kind || '' };
     const push = (sev, code, msg, ex) => out.push(Object.assign({ sev, code, msg }, base, ex || {}));
-    if (amt <= 0) push('err', 'cash0', `مبلغ حركة الخزينة غير صالح (${r2(amt)})${cash.note ? ' — ' + cash.note : ''}`, { val: amt });
-    else if (amt > cfg.cashMax) push('warn', 'cashbig', `مبلغ حركة خزينة ضخم (${r2(amt)})${cash.note ? ' — ' + cash.note : ''}`, { val: amt });
+    const det = (cash.category ? ' — ' + cash.category : '') + (cash.note ? ' — ' + cash.note : '');
+    if (amt <= 0) push('err', 'cash0', `مبلغ حركة الخزينة غير صالح (${r2(amt)})${det}`, { val: amt });
+    else if (amt > cfg.cashMax) push('warn', 'cashbig', `مبلغ حركة خزينة ضخم (${r2(amt)})${det}`, { val: amt });
     if (cash.kind === 'xfer' && cash.from && cash.to && cash.from === cash.to) push('err', 'xferself', `تحويل من الخزينة لنفسها`, {});
     return out;
   }
