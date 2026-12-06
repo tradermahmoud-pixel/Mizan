@@ -630,7 +630,7 @@ function orgaPoll(){if(ORGA_POLL||!canOrgaWrite())return;const tick=async()=>{OR
   if(JSON.stringify(ORGAQ.byPo)!==before){const osB=$('#orgaSend');if(osB&&window.__mzSetOs&&ED&&ED.id){window.__mzSetOs(ORGAQ.byPo)}else if($('[data-ogst]')||route().a[0]==='orga_sales'){render()}}
   if(pend)ORGA_POLL=setTimeout(tick,10000)};ORGA_POLL=setTimeout(tick,10000)}
 const ROUTEP={prep:'@prep',sret:'sell',pret:'buy',crm:'@crm',accounts:'accounting',sale:'sell',purchase:'buy',lines:'editInv',products:'products',import:'products',orgacode:'products',orders:'buy',barcode:'products',countloc:'buy',pricing:'products',drift:'products',consrev:'products',costrev:'products',parties:'parties',cash:'cash',cheques:'cash',reports:'reports',employees:'hr',payroll:'hr',audit:'@',settings:'@',users:'@'};
-function canRoute(k){if(k==='invoices')return can('sell')||can('buy');if(k==='orgaout')return canOrgaWrite();if(k==='orgacode')return canOrgaWrite()&&can('products');if(k==='crm')return can('crm')||can('crmManage');if(k==='prep'||k==='pick')return can('prep')||can('sell');if(k==='flow')return can('prep')||can('sell')||can('deliveryManage');if(k==='routes')return can('delivery')||can('deliveryManage');if(k==='track')return can('products')||can('sell')||can('buy')||can('reports');if(k==='rets')return can('delivery')||can('deliveryManage')||can('buy')||can('products')||can('prep')||can('sell');const p=ROUTEP[k];if(!p)return true;if(p==='@')return S.isAdmin;return can(p)}
+function canRoute(k){if(k==='invoices')return can('sell')||can('buy');if(k==='orgaout')return canOrgaWrite();if(k==='orgacode')return canOrgaWrite()&&can('products');if(k==='crm')return can('crm')||can('crmManage');if(k==='prep'||k==='pick')return can('prep')||can('sell');if(k==='flow')return can('prep')||can('sell')||can('deliveryManage');if(k==='routes')return can('delivery')||can('deliveryManage');if(k==='track')return can('products')||can('sell')||can('buy')||can('reports');if(k==='rets')return can('delivery')||can('deliveryManage')||can('buy')||can('products')||can('prep')||can('sell');if(k==='autorev')return S.isAdmin||can('reports');const p=ROUTEP[k];if(!p)return true;if(p==='@')return S.isAdmin;return can(p)}
 const isLocked=d=>!S.isAdmin&&!!settings().lockDate&&!!d&&d<=settings().lockDate;
 function ensureMember(){if(S.mode==='cloud'&&S.me.id&&S.memLoaded&&!S.regDone&&!G('members',S.me.id)&&!S.ro){S.regDone=true;put('members',S.me.id,{first:new Date().toISOString()}).catch(()=>{})}}
 function denied(msg){$('#view').innerHTML=`<div class="wrap"><div class="empty card"><b>${msg||'هذه الشاشة غير متاحة لصلاحيتك'}</b>صلاحيتك الحالية: ${esc(S.roleName)}. اطلب من المدير تعديلها من شاشة المستخدمين والصلاحيات.</div></div>`}
@@ -782,7 +782,7 @@ const NAV=[
  ['المخزون',[['products','الأصناف والأرصدة','box'],['countloc','جرد بالموقع','bar'],['track','متابعة حركة صنف','hist'],['import','استيراد من Excel','up'],['orgacode','تكويد أصناف في أورجا','up'],['orders','أوامر التوريد وعروض الأسعار','doc'],['pricing','تسعير الشرائح','box'],['drift','مراجعة فروق الأسعار','box'],['consrev','مراجعة أسعار المستهلك','box'],['costrev','مراجعة التكلفة','box'],['barcode','طباعة الباركود','bar']]],
  ['الحسابات',[['parties','العملاء والموردون','users'],['cash','الخزينة','cash'],['cheques','الشيكات','chq'],['reports','التقارير والأرباح','chart'],['accounts','المحاسبة والقوائم المالية','ledger']]],
  ['الموظفون',[['attendance','الحضور والانصراف','clock'],['employees','بيانات الموظفين','badge'],['payroll','الرواتب','wallet']]],
- ['النظام',[['users','المستخدمون والصلاحيات','users'],['audit','سجل التعديلات','hist'],['settings','الإعدادات','gear']]],
+ ['النظام',[['users','المستخدمون والصلاحيات','users'],['autorev','المراجعة الآلية','doc'],['audit','سجل التعديلات','hist'],['settings','الإعدادات','gear']]],
 ];
 function route(){const h=location.hash.replace(/^#\/?/,'');const [p,...a]=h.split('/');return {p:p||'dash',a}}
 function go(h){location.hash='#/'+h}
@@ -804,7 +804,7 @@ function render_(){
   lastR=performance.now();computePerms();ensureMember();
   const {p,a}=route();renderShell(p);syncBadge();try{pqPill()}catch(e){}try{window.MZ_DLV&&MZ_DLV.tick()}catch(e){}try{window.MZ_RT&&MZ_RT.tick()}catch(e){}
   if(!canRoute(p)){setTitle('غير مسموح');denied();return}
-  const V_={orgaout:()=>{location.replace('#/reports/orga_sales')},prep:vPrep,pick:(typeof vPick==='function'?vPick:vDash),routes:(typeof vRoutes==='function'?vRoutes:vDash),rets:(typeof vRets==='function'?vRets:vDash),track:(typeof vTrack==='function'?vTrack:vDash),flow:(typeof vFlow==='function'?vFlow:vDash),sret:()=>vEditor('sret'),pret:()=>vEditor('pret'),crm:(typeof vCrm==='function'?vCrm:vDash),accounts:(typeof vAccounts==='function'?vAccounts:vDash),dash:vDash,sale:()=>vEditor('sale'),purchase:()=>vEditor('purchase'),inv:()=>vEditor(null,a[0]),invoices:vInvoices,lines:vLines,products:vProducts,import:vImport,parties:vParties,cash:vCash,attendance:vAttendance,employees:vEmployees,payroll:vPayroll,reports:vReports,cheques:vCheques,orders:vOrders,barcode:vBarcode,countloc:(typeof vCountLoc==='function'?vCountLoc:vDash),pricing:(typeof vPricing==='function'?vPricing:vDash),drift:(typeof vDrift==='function'?vDrift:vDash),consrev:(typeof vConsRev==='function'?vConsRev:vDash),costrev:(typeof vCostRev==='function'?vCostRev:vDash),orgacode:(typeof vOrgaCode==='function'?vOrgaCode:vDash),audit:vAudit,users:vUsers,settings:vSettings};
+  const V_={orgaout:()=>{location.replace('#/reports/orga_sales')},prep:vPrep,pick:(typeof vPick==='function'?vPick:vDash),routes:(typeof vRoutes==='function'?vRoutes:vDash),rets:(typeof vRets==='function'?vRets:vDash),track:(typeof vTrack==='function'?vTrack:vDash),flow:(typeof vFlow==='function'?vFlow:vDash),sret:()=>vEditor('sret'),pret:()=>vEditor('pret'),crm:(typeof vCrm==='function'?vCrm:vDash),accounts:(typeof vAccounts==='function'?vAccounts:vDash),dash:vDash,sale:()=>vEditor('sale'),purchase:()=>vEditor('purchase'),inv:()=>vEditor(null,a[0]),invoices:vInvoices,lines:vLines,products:vProducts,import:vImport,parties:vParties,cash:vCash,attendance:vAttendance,employees:vEmployees,payroll:vPayroll,reports:vReports,cheques:vCheques,orders:vOrders,barcode:vBarcode,countloc:(typeof vCountLoc==='function'?vCountLoc:vDash),pricing:(typeof vPricing==='function'?vPricing:vDash),drift:(typeof vDrift==='function'?vDrift:vDash),consrev:(typeof vConsRev==='function'?vConsRev:vDash),costrev:(typeof vCostRev==='function'?vCostRev:vDash),orgacode:(typeof vOrgaCode==='function'?vOrgaCode:vDash),audit:vAudit,autorev:(typeof vAutoRev==='function'?vAutoRev:vDash),users:vUsers,settings:vSettings};
   const f=V_[p]||vDash;
   if(S.mode==='cloud'&&!allReady()){loadingView();return}
   if(S.mode==='loading'&&!S.data.products.size){$('#title').textContent='ميزان';$('#view').innerHTML='<div class="empty"><b>جارٍ تحميل البيانات…</b></div>';return}
@@ -2991,7 +2991,7 @@ init();
 <script src="/delivery.js?v=7"></script>
 <script src="/flow.js?v=2"></script>
 <script src="/orgalink.js?v=2"></script>
-<script src="/notif.js?v=3"></script>
+<script src="/notif.js?v=4"></script>
 <script src="/shopadmin.js?v=1"></script>
 <script src="/scan.js?v=1"></script>
 <script src="/countloc.js?v=1"></script>
@@ -3000,6 +3000,8 @@ init();
 <script src="/draft.js?v=1"></script>
 <script src="/orgacard.js?v=3"></script>
 <script src="/orgacode.js?v=6"></script>
+<script src="/reviewrules.js?v=1"></script>
+<script src="/autorev.js?v=1"></script>
 <script src="/live.js?v=1"></script>
 <script src="/ui.js?v=4"></script>
 <script src="/ai.js?v=9"></script>
