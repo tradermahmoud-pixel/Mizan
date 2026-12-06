@@ -19,6 +19,7 @@ const pool = new Pool({
 
 const ADMIN_ONLY = new Set(['roles', 'roledefs', 'settings']);
 const notify = require('./notify');
+const reviewer = require('./reviewer');
 const presence = require('./presence');
 const SESSION_DAYS = 30;
 const COOKIE = 'mz_s';
@@ -315,7 +316,7 @@ app.post('/api/write', auth(false), async (req, res, next) => {
     if (o.c === 'notifs') return res.status(403).json({ error: 'forbidden' }); // التنبيهات بيعملها السيرفر بس
     if (o.op === 'delete' && o.c.startsWith('x_') && !admin) return res.status(403).json({ error: 'forbidden' });
   }
-  const gctx = { admin, seenNo: new Set(), renumbered: [], cashEv: [], acts: [] };
+  const gctx = { admin, seenNo: new Set(), renumbered: [], cashEv: [], reviewChanges: [], acts: [] };
   const view = admin ? { admin: true, costHidden: false } : await viewOf(req.user, pool);
   for (const o of ops) {
     // كتابة chunk كامل (set) بتمسح اللي فيه — للمالك بس (البرنامج نفسه بيكتب update دايمًا)
@@ -363,6 +364,7 @@ app.post('/api/write', auth(false), async (req, res, next) => {
         if (o.op === 'update') data = mergeDoc(base, o.d);
         try { gctx.acts.push(...presence.describe(o.c, isObj(base.items) ? base.items : {}, o.d)); gctx.described = true; } catch (e) {}
         if ((o.c === 'x_cash' || o.c === 'x_invoices') && isObj(o.d.items)) gctx.cashEv.push(...notify.detect(o.c, isObj(base.items) ? base.items : {}, o.d.items, 'mizan'));
+        if ((o.c === 'x_cash' || o.c === 'x_invoices') && isObj(o.d.items)) gctx.reviewChanges.push({ col: o.c, base: isObj(base.items) ? base.items : {}, next: o.d.items });
       }
       const r = await client.query(
         `INSERT INTO docs(col,id,data,deleted,seq,updated_at,updated_by) VALUES($1,$2,$3,false,nextval('doc_seq'),$4,$5)
@@ -371,6 +373,19 @@ app.post('/api/write', auth(false), async (req, res, next) => {
       out.push({ c: o.c, i: o.i, s: Number(r.rows[0].seq), d: viewDoc(o.c, data, view), x: 0 });
     }
     if (gctx.cashEv.length) await notify.emit(client, gctx.cashEv, { id: req.user.id, name: req.user.name });
+    if (gctx.reviewChanges.length) {
+      try {
+        const rc = await reviewer.cfg(client);
+        if (!rc.off && rc.live) {
+          const pids = new Set();
+          for (const ch of gctx.reviewChanges) for (const p of reviewer.pidsOf(ch.col, ch.next)) pids.add(p);
+          const prodMap = await reviewer.loadProds(client, [...pids]);
+          const anomalies = [];
+          for (const ch of gctx.reviewChanges) anomalies.push(...reviewer.detect(ch.col, ch.base, ch.next, prodMap, rc.thresholds));
+          if (anomalies.length) await reviewer.emit(client, anomalies, { id: req.user.id, name: req.user.name }, rc);
+        }
+      } catch (e) { /* المراجعة ما تكسرش الحفظ أبدًا */ }
+    }
     await client.query('COMMIT');
     try { presence.record(req.user, gctx.acts); } catch (e) {}
     if (view.costHidden && out.some(d => PX_COLS.has(d.c))) { try { out.push({ c: '_px', i: 'main', s: 0, d: await tierPrices(pool), x: 0 }); } catch (e) {} }
@@ -385,6 +400,7 @@ app.post('/api/write', auth(false), async (req, res, next) => {
 /* ============ ربط أورجا (اتجاه واحد: أورجا ← ميزان) ============ */
 require('./orga')(app, { pool, auth, now, notify });
 notify.mount(app, { pool, auth });
+reviewer.mount(app, { pool, auth });
 presence.mount(app, { auth });
 
 /* ============ ترقيم الفواتير على السيرفر ============ */

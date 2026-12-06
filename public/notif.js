@@ -69,8 +69,13 @@
     const n = list[0];
     if (box && N.shown === n.id) { const c = box.querySelector('.cnt'); if (c) c.textContent = list.length > 1 ? `فيه ${list.length - 1} تنبيه تاني` : ''; return; }
     N.shown = n.id; ensureCss();
-    const isShop = n.kind === 'shop'; const invs = isShop && Array.isArray(n.invs) ? n.invs : [];
-    const rows = isShop ? [
+    const isShop = n.kind === 'shop'; const isReview = n.kind === 'review'; const invs = isShop && Array.isArray(n.invs) ? n.invs : [];
+    const rows = isReview ? [
+      ['المستند', esc((n.what || 'مستند') + (n.no ? ' رقم ' + n.no : ''))],
+      n.party ? ['الطرف', esc(n.party)] : null,
+      ['حفظها', esc(n.by || '—')],
+      ['الوقت', esc(tm(n.at))],
+    ].filter(Boolean) : isShop ? [
       ['الصيدلية', esc(n.party || n.by || '—')],
       [invs.length > 1 ? 'الفواتير' : 'رقم الفاتورة', '<span class="num">' + esc(n.no) + '</span>'],
       ['الوقت', esc(tm(n.at))],
@@ -84,17 +89,18 @@
       ['الوقت', esc(tm(n.at))],
       n.src === 'orga' ? ['المصدر', 'أورجا'] : null,
     ].filter(Boolean);
+    const revItems = isReview && Array.isArray(n.items) ? n.items : [];
     const html = `<div class="box" role="alertdialog" aria-live="assertive">
-      <div class="hd"><div class="ic">🔔</div><div><b>${isShop ? 'فاتورة صيدلية جديدة' : (n.test ? 'تجربة — ' : '') + 'استلام نقدية في ' + esc(n.safeName || 'الخزينة')}</b><span>${isShop ? 'مستنية تبعتها لأورجا وتطبعها' : 'تنبيه فوري لكل عملية استلام فلوس'}</span></div></div>
-      <div class="amt">${money(n.amount)} <small>ج.م</small></div>
+      <div class="hd"><div class="ic">${isReview ? (n.sev === 'err' ? '⛔' : '⚠️') : '🔔'}</div><div><b>${isReview ? 'مراجعة: ' + (n.sev === 'err' ? 'خطأ في ' : 'قيمة شاذة في ') + esc(n.what || 'مستند') : isShop ? 'فاتورة صيدلية جديدة' : (n.test ? 'تجربة — ' : '') + 'استلام نقدية في ' + esc(n.safeName || 'الخزينة')}</b><span>${isReview ? 'المراجع الآلي لقى قيمة محتاجة مراجعة' : isShop ? 'مستنية تبعتها لأورجا وتطبعها' : 'تنبيه فوري لكل عملية استلام فلوس'}</span></div></div>
+      ${isReview ? `<div style="margin:6px 0">${revItems.slice(0, 5).map(it => `<div style="padding:4px 8px 4px 2px;border-right:3px solid ${it.sev === 'err' ? '#e11d48' : '#b8860b'};margin:3px 0;font-size:13px;line-height:1.4">${esc(it.msg)}</div>`).join('') || esc(n.msg || '')}${n.count > revItems.length ? `<div class="small muted">+ ${n.count - revItems.length} ملاحظة تانية</div>` : ''}</div>` : `<div class="amt">${money(n.amount)} <small>ج.م</small></div>`}
       <table><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
-      <div class="ft"><button class="ok" id="mzNok">تمام، شفتها ✓</button>${isShop ? invs.map(x => `<button class="lnk" data-inv="${esc(x.id)}">افتح #${esc(x.no)}</button>`).join('') : n.ref && !n.test ? '<button class="lnk" id="mzNgo">افتح العملية</button>' : ''}<span class="sp"></span><span class="cnt">${list.length > 1 ? `فيه ${list.length - 1} تنبيه تاني` : ''}</span></div></div>`;
+      <div class="ft"><button class="ok" id="mzNok">تمام، شفتها ✓</button>${isShop ? invs.map(x => `<button class="lnk" data-inv="${esc(x.id)}">افتح #${esc(x.no)}</button>`).join('') : n.ref && !n.test ? '<button class="lnk" id="mzNgo">افتح المستند</button>' : ''}<span class="sp"></span><span class="cnt">${list.length > 1 ? `فيه ${list.length - 1} تنبيه تاني` : ''}</span></div></div>`;
     let el = box; if (!el) { el = document.createElement('div'); el.id = 'mzN'; document.body.appendChild(el); }
     el.innerHTML = html;
     el.querySelector('#mzNok').onclick = () => seen(n.id);
     el.querySelectorAll('[data-inv]').forEach(b => { b.onclick = () => { seen(n.id); location.hash = '#/inv/' + b.dataset.inv; }; });
     const go = el.querySelector('#mzNgo');
-    if (go) go.onclick = () => { seen(n.id); location.hash = n.ref.c === 'invoices' ? '#/sale/' + n.ref.id : '#/cash'; };
+    if (go) go.onclick = () => { seen(n.id); location.hash = n.ref.c === 'invoices' ? '#/inv/' + n.ref.id : '#/cash'; };
     if (!N.told.has(n.id)) {
       N.told.add(n.id); chime(); titleT_msg = isShop ? '🧾 فاتورة صيدلية!' : ''; flashTitle(true);
       try { if (document.hidden && window.Notification && Notification.permission === 'granted') new Notification((isShop ? '🧾 فاتورة صيدلية — ' : '💰 استلام نقدية — ') + money(n.amount) + ' ج.م', { body: isShop ? `${n.party || ''} • #${n.no}` : `${n.by || ''} • ${n.safeName || ''}${n.party ? ' • ' + n.party : ''}`, tag: n.id, requireInteraction: true }); } catch (e) {}
