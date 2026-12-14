@@ -389,6 +389,13 @@
       <div class="fl-mini">${ORDER.filter(k => cnt[k] || ['new', 'ready', 'delivered'].includes(k)).map(k => `<div class="${STG[k][2]}"><b>${cnt[k]}</b><span>${STG[k][0]}</span></div>`).join('')}</div></a>`;
   };
 
+  // عدّادات المراحل لكارت ميزان في لوحة «برامجي» (hubsnap.js): [اسم المرحلة، العدد، يظهر حتى لو صفر]
+  F.counts = function () {
+    if (!canSeeFlow()) return null;
+    const all = rowsFor(1); const cnt = {}; ORDER.forEach(k => cnt[k] = 0); all.forEach(x => cnt[x.o.st]++);
+    return ORDER.map(k => [STG[k][0], cnt[k], ['new', 'ready', 'delivered'].includes(k)]);
+  };
+
   /* ---------- CSS ---------- */
   const css = `
   .fl-strip{padding:10px 14px;margin-bottom:12px;cursor:pointer}

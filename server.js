@@ -177,6 +177,15 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   next();
 });
+/* مؤشرات لوحة «برامجي» (my-apps): أرقام الرئيسية بيبعتها جهاز مدير مفتوح (public/hubsnap.js → /api/hub-snap)،
+   واللوحة بتقرا آخر نسخة هنا بمفتاح HUB_KEY — انظر hub.js. قبل حارس الـ CSRF عشان طلب OPTIONS بتاع المتصفح يعدّي. */
+const hub = require('./hub');
+app.all('/hub-kpi', (req, res) => hub.handle(req, res, async () => {
+  const { rows } = await pool.query(`SELECT v FROM kv WHERE k='hub:snap'`);
+  const v = rows[0] && rows[0].v;
+  if (!v || !v.data) return { hero: null, stats: [], note: 'الأرقام بتوصل أول ما حد يفتح ميزان بحساب مدير' };
+  return { ...v.data, at: v.at };
+}));
 app.use('/api', express.json({ limit: '80mb' }));
 /* simple CSRF guard: state-changing API calls must come from our own pages */
 app.use('/api', (req, res, next) => {
@@ -186,6 +195,26 @@ app.use('/api', (req, res, next) => {
 });
 
 app.get('/healthz', (req, res) => res.send('ok'));
+// نسخة أرقام الرئيسية من جهاز المدير (للوحة «برامجي») — لازم صلاحية التقارير ورؤية التكلفة
+const hubTxt = (v, n) => String(v == null ? '' : v).slice(0, n);
+const hubNum = v => (v === null || v === undefined || v === '' || !Number.isFinite(+v) ? null : Math.round(+v * 100) / 100);
+const hubItem = x => (isObj(x) ? { label: hubTxt(x.label, 60), value: hubNum(x.value), fmt: x.fmt === 'int' ? 'int' : 'money', unit: hubTxt(x.unit, 20), sub: hubTxt(x.sub, 160), tone: x.tone === 'bad' ? 'bad' : '' } : null);
+app.post('/api/hub-snap', auth(false), async (req, res, next) => {
+  try {
+    const p = await permsOf(req.user, pool);
+    if (p !== '*' && !(p.includes('reports') && p.includes('seeCost'))) return res.status(403).json({ error: 'forbidden' });
+    const b = isObj(req.body) ? req.body : {};
+    const data = {
+      hero: hubItem(b.hero),
+      stats: (Array.isArray(b.stats) ? b.stats : []).slice(0, 12).map(hubItem).filter(Boolean),
+      spark: isObj(b.spark) && Array.isArray(b.spark.values) ? { label: hubTxt(b.spark.label, 60), values: b.spark.values.slice(-31).map(v => hubNum(v) || 0) } : null,
+    };
+    if (!data.hero) return res.status(400).json({ error: 'bad' });
+    const v = { at: new Date().toISOString(), by: req.user.name, data };
+    await pool.query(`INSERT INTO kv(k,v) VALUES('hub:snap',$1) ON CONFLICT (k) DO UPDATE SET v=EXCLUDED.v`, [v]);
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+});
 
 app.post('/api/login', async (req, res, next) => {
   try {
