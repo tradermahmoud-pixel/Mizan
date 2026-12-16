@@ -27,7 +27,7 @@ const presence = require('./presence');
 const SESSION_DAYS = 30;
 const COOKIE = 'mz_s';
 // رقم النسخة: الأجهزة المفتوحة بتعرف إن فيه تحديث وبتعمل reload
-const BUILD = String(process.env.RENDER_GIT_COMMIT || process.env.MIZAN_COMMIT || Date.now()).slice(0, 12);
+const BUILD = String(process.env.MIZAN_COMMIT || process.env.RENDER_GIT_COMMIT || Date.now()).slice(0, 12);
 
 /* ---------------- helpers ---------------- */
 const now = () => Date.now();
