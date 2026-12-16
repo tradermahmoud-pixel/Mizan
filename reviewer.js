@@ -28,7 +28,7 @@ async function cfg(db) {
     : users.filter(u => u.owner || ['full', 'manager'].includes(roles.get(u.id)) || MATCH_NAMES.some(m => norm(u.name).includes(m) || norm(u.username).includes(m))).map(u => u.id);
   const th = {};
   for (const k of Object.keys(RULES.DEF)) if (rv[k] != null && rv[k] !== '') th[k] = +rv[k];
-  return { off: rv.off === true, live: rv.live === true, to, thresholds: th, users };
+  return { off: rv.off === true, live: rv.live === true, from: RULES.startOf(rv), to, thresholds: th, users };
 }
 
 /* العناصر اللي اتغيّرت فعلًا بين base و next (جديدة أو محتواها اختلف) */
@@ -62,12 +62,23 @@ async function loadProds(db, pids) {
   return m;
 }
 
-/* بيفحص تغيير ويرجّع الشواذ. prodMap اختياري (للانحرافات). */
-function detect(col, base, next, prodMap, thresholds) {
+/* بيفحص تغيير ويرجّع الشواذ. prodMap اختياري (للانحرافات). from = بداية المراجعة:
+   المستند اللي قبلها ملاحظاته القديمة ملغية، ولو اتعدّل بننبّه على الغلط اللي التعديل نفسه جابه بس. */
+function detect(col, base, next, prodMap, thresholds, from) {
   if (col !== 'x_invoices' && col !== 'x_cash') return [];
-  const items = changed(base, next);
   const ctx = { cfg: thresholds || {}, prod: pid => (prodMap && prodMap.get(pid)) || null };
-  return RULES.scanItems(col, items, ctx);
+  const sig = a => [a.code, a.pid || '', a.val].join('|');
+  const out = [];
+  for (const [id, v] of Object.entries(changed(base, next))) {
+    const found = RULES.scanItems(col, { [id]: v }, ctx);
+    if (!found.length) continue;
+    if (RULES.dayOf(v, from)) { out.push(...found); continue; }
+    const was = isObj(base) && isObj(base[id]) ? base[id] : null;
+    if (!was) continue; // مستند قديم بيترحّل/بيترجّع
+    const had = new Set(RULES.scanItems(col, { [id]: was }, ctx).map(sig));
+    out.push(...found.filter(a => !had.has(sig(a))));
+  }
+  return out;
 }
 
 /* بيكتب تنبيهات المراجعة (تنبيه واحد لكل فاتورة/حركة فيها شذوذ). جوه نفس الـ transaction. */
@@ -109,7 +120,7 @@ function mount(app, { pool, auth }) {
     try {
       const c = await cfg(pool);
       const { rows: us } = await pool.query(`SELECT id, name FROM users WHERE portal_party IS NULL AND NOT disabled`);
-      res.json({ off: c.off, live: c.live, thresholds: c.thresholds, defaults: RULES.DEF, to: c.to, users: us.map(u => ({ id: u.id, name: u.name })) });
+      res.json({ off: c.off, live: c.live, from: c.from, thresholds: c.thresholds, defaults: RULES.DEF, to: c.to, users: us.map(u => ({ id: u.id, name: u.name })) });
     } catch (e) { next(e); }
   });
 }

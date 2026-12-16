@@ -18,6 +18,24 @@
     cashMax: 500000,  // مبلغ حركة خزينة أكبر من كده مشبوه
     minMarginPct: null, // اختياري: هامش ربح أقل من كده% تنبيه (null = مقفول)
   };
+  // بداية المراجعة: أي مستند قبل اليوم ده قديم ومابيظهرش. بيتغيّر من إعدادات المراجع (settings.main.review.from)
+  const START = '2026-12-16';
+  const DRX = /^\d{4}-\d{2}-\d{2}$/;
+  const startOf = rv => (rv && DRX.test(rv.from || '') ? rv.from : START);
+  // وقت التسجيل → يومه بتوقيت القاهرة (ميزان بيسجّل UTC، وأورجا بتوقيت محلي من غير Z)
+  const cairoDay = at => {
+    const s = String(at || ''); if (!/Z$/.test(s)) return s.slice(0, 10);
+    const d = new Date(s); if (isNaN(d)) return '';
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  };
+  /* يوم المستند في المراجعة، أو '' لو قديم. المستند اللي اتسجّل بعد البداية بتاريخ قديم بيتحسب بيوم تسجيله عشان مايعدّيش من غير مراجعة */
+  const dayOf = (v, from) => {
+    const st = from || START, d = String((v && v.date) || '').slice(0, 10);
+    if (DRX.test(d) && d >= st) return d;
+    const c = cairoDay(v && v.createdAt);
+    return DRX.test(c) && c >= st ? c : '';
+  };
+
   const SALE = new Set(['sale', 'sret']);
   const PUR = new Set(['purchase', 'pret']);
   const REVIEWED = new Set(['sale', 'purchase', 'sret', 'pret']); // الأنواع اللي بتتراجع بس
@@ -110,5 +128,5 @@
     return out;
   }
 
-  return { DEF, scanInvoice, scanCash, scanItems, REVIEWED };
+  return { DEF, START, startOf, dayOf, scanInvoice, scanCash, scanItems, REVIEWED };
 });

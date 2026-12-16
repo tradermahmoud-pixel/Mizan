@@ -410,7 +410,7 @@ app.post('/api/write', auth(false), async (req, res, next) => {
           for (const ch of gctx.reviewChanges) for (const p of reviewer.pidsOf(ch.col, ch.next)) pids.add(p);
           const prodMap = await reviewer.loadProds(client, [...pids]);
           const anomalies = [];
-          for (const ch of gctx.reviewChanges) anomalies.push(...reviewer.detect(ch.col, ch.base, ch.next, prodMap, rc.thresholds));
+          for (const ch of gctx.reviewChanges) anomalies.push(...reviewer.detect(ch.col, ch.base, ch.next, prodMap, rc.thresholds, rc.from));
           if (anomalies.length) await reviewer.emit(client, anomalies, { id: req.user.id, name: req.user.name }, rc);
         }
       } catch (e) { /* المراجعة ما تكسرش الحفظ أبدًا */ }
