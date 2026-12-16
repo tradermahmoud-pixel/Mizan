@@ -26,9 +26,9 @@ async function cfg(db) {
   const to = Array.isArray(rv.users) && rv.users.length
     ? rv.users.filter(id => users.some(u => u.id === id))
     : users.filter(u => u.owner || ['full', 'manager'].includes(roles.get(u.id)) || MATCH_NAMES.some(m => norm(u.name).includes(m) || norm(u.username).includes(m))).map(u => u.id);
-  const th = {};
+  const th = { from: RULES.startOf(rv) }; // بداية المراجعة ماشية مع الحدود لـ detect
   for (const k of Object.keys(RULES.DEF)) if (rv[k] != null && rv[k] !== '') th[k] = +rv[k];
-  return { off: rv.off === true, live: rv.live === true, from: RULES.startOf(rv), to, thresholds: th, users };
+  return { off: rv.off === true, live: rv.live === true, from: th.from, to, thresholds: th, users };
 }
 
 /* العناصر اللي اتغيّرت فعلًا بين base و next (جديدة أو محتواها اختلف) */
@@ -62,11 +62,12 @@ async function loadProds(db, pids) {
   return m;
 }
 
-/* بيفحص تغيير ويرجّع الشواذ. prodMap اختياري (للانحرافات). from = بداية المراجعة:
+/* بيفحص تغيير ويرجّع الشواذ. prodMap اختياري (للانحرافات). thresholds.from = بداية المراجعة:
    المستند اللي قبلها ملاحظاته القديمة ملغية، ولو اتعدّل بننبّه على الغلط اللي التعديل نفسه جابه بس. */
-function detect(col, base, next, prodMap, thresholds, from) {
+function detect(col, base, next, prodMap, thresholds) {
   if (col !== 'x_invoices' && col !== 'x_cash') return [];
   const ctx = { cfg: thresholds || {}, prod: pid => (prodMap && prodMap.get(pid)) || null };
+  const from = ctx.cfg.from;
   const sig = a => [a.code, a.pid || '', a.val].join('|');
   const out = [];
   for (const [id, v] of Object.entries(changed(base, next))) {
