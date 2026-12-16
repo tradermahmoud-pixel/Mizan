@@ -57,7 +57,9 @@ function howRun(pid) {
   const P = new Map(ps('Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | ConvertTo-Json -Compress').map(p => [p.ProcessId, p]));
   const chain = []; for (let p = P.get(pid); p && chain.length < 8 && !chain.includes(p); p = P.get(p.ParentProcessId)) chain.push(p);
   const svc = ps('Get-CimInstance Win32_Service -Filter "State=\'Running\'" | Where-Object {$_.ProcessId -gt 0} | Select-Object Name,DisplayName,ProcessId | ConvertTo-Json -Compress');
-  const own = chain.filter(p => !/^(svchost|services|wininit|explorer|taskeng|taskhostw?)\.exe$/i.test(p.Name));
+  // السلسلة بتقف عند أول برنامج من ويندوز نفسه: اللي فوقه مالوش علاقة (ورقم الأب ممكن يكون اتعاد استخدامه لـ lsass مثلًا)
+  const SYS = /^(svchost|services|taskeng|taskhostw?|wininit|winlogon|lsass|smss|csrss|explorer|system)(\.exe)?$/i, cut = chain.findIndex(p => SYS.test(p.Name)); if (cut >= 0) chain.length = cut + 1;
+  const own = chain.filter(p => !SYS.test(p.Name));
   const s = svc.find(x => own.some(p => p.ProcessId === x.ProcessId));
   if (s) return { kind: 'service', name: s.Name, title: s.DisplayName, chain };
   if (chain.some(p => /pm2/i.test(p.CommandLine || ''))) return { kind: 'pm2', chain };

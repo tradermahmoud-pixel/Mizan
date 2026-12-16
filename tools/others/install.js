@@ -73,7 +73,9 @@ function howRun(pid) {
     tasks: psh('Get-ScheduledTask | Where-Object {$_.State -eq "Running" -and $_.TaskPath -notlike "\\Microsoft\\*"} | Select-Object TaskName,@{n="Run";e={($_.Actions|ForEach-Object{$_.Execute+" "+$_.Arguments+" "+$_.WorkingDirectory}) -join "; "}} | ConvertTo-Json -Compress'),
   };
   const chain = []; for (let p = W.procs.get(pid); p && chain.length < 8 && !chain.includes(p); p = W.procs.get(p.ParentProcessId)) chain.push(p);
-  const s = W.svc.find(x => chain.some(p => p.ProcessId === x.ProcessId && !/^(svchost|services|wininit)\.exe$/i.test(p.Name)));
+  // السلسلة بتقف عند أول برنامج من ويندوز نفسه: اللي فوقه مالوش علاقة (ورقم الأب ممكن يكون اتعاد استخدامه لـ lsass مثلًا)
+  const SYS = /^(svchost|services|taskeng|taskhostw?|wininit|winlogon|lsass|smss|csrss|explorer|system)(\.exe)?$/i, cut = chain.findIndex(p => SYS.test(p.Name)); if (cut >= 0) chain.length = cut + 1;
+  const s = W.svc.find(x => chain.some(p => p.ProcessId === x.ProcessId && !SYS.test(p.Name)));
   if (s) return { kind: 'service', name: s.Name, title: s.DisplayName, chain };
   if (chain.some(p => /pm2/i.test(p.CommandLine || ''))) return { kind: 'pm2', chain };
   const top = chain[chain.length - 1];
