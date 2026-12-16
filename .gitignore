@@ -2,3 +2,5 @@ node_modules/
 *.gz
 *.log
 .env
+.mizan-deploy/
+.mizan-deploy.json*

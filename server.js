@@ -1,5 +1,8 @@
 'use strict';
 /* ميزان — standalone server: Postgres document store, login sessions, live sync. */
+// على السيرفر المحلي: العملية دي بتراقب GitHub وتشغّل ميزان نفسه كعملية فرعية (شوف deploy.js)
+const deploy = require('./deploy');
+if (!process.env.MIZAN_CHILD && deploy.enabled(__dirname)) { deploy.supervise(__filename); return; }
 const express = require('express');
 const compression = require('compression');
 const crypto = require('crypto');
@@ -24,7 +27,7 @@ const presence = require('./presence');
 const SESSION_DAYS = 30;
 const COOKIE = 'mz_s';
 // رقم النسخة: الأجهزة المفتوحة بتعرف إن فيه تحديث وبتعمل reload
-const BUILD = String(process.env.RENDER_GIT_COMMIT || Date.now()).slice(0, 12);
+const BUILD = String(process.env.RENDER_GIT_COMMIT || process.env.MIZAN_COMMIT || Date.now()).slice(0, 12);
 
 /* ---------------- helpers ---------------- */
 const now = () => Date.now();
@@ -431,6 +434,7 @@ require('./orga')(app, { pool, auth, now, notify });
 notify.mount(app, { pool, auth });
 reviewer.mount(app, { pool, auth });
 presence.mount(app, { auth });
+deploy.mount(app, { auth });
 
 /* ============ ترقيم الفواتير على السيرفر ============ */
 const NUM_TYPES = new Set(['sale', 'sret', 'purchase', 'pret', 'adj', 'reval', 'count', 'transfer', 'open', 'porder', 'quote']);
@@ -800,5 +804,5 @@ async function seedCrm() {
   finally { client.release(); }
 }
 
-migrate().then(seedCrm).then(() => app.listen(PORT, () => console.log('ميزان يعمل على المنفذ', PORT)))
+migrate().then(seedCrm).then(() => { const srv = app.listen(PORT, () => { console.log('ميزان يعمل على المنفذ', PORT); deploy.attach(srv); }); })
   .catch(e => { console.error('startup failed', e); process.exit(1); });
