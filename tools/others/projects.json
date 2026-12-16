@@ -1,0 +1,5 @@
+[
+  { "id": "pharmacy", "title": "الجزار — الصيدلية والتوصيل", "en": "Pharmacy / delivery", "repo": "tradermahmoud-pixel/PHARMAY-DELIVERY", "branch": "main", "sub": "", "private": false, "entry": "server.js", "marks": ["server.js", "erp/index.js", "public/track.html"] },
+  { "id": "cashier-hq", "title": "الكاشير — لوحة الإدارة", "en": "Cashier HQ", "repo": "tradermahmoud-pixel/NileCrystal-HQ.", "branch": "main", "sub": "", "private": true, "entry": "server/app.js", "marks": ["server/app.js", "server/hq.js", "public/index.html"] },
+  { "id": "wallet", "title": "محفظتي الذكية", "en": "Smart wallet", "repo": "tradermahmoud-pixel/first_store", "branch": "smart-wallet-tracker", "sub": "web", "private": true, "entry": "server.js", "marks": ["server.js", "src/webhook.js", "src/wallets.js", "public/index.html"] }
+]

@@ -198,7 +198,9 @@ function attach(server) {
   process.send('up');
 }
 function mount(app, { auth }) {
-  const view = () => { const st = readState(__dirname); return { on: !!(process.env.MIZAN_CHILD && st), sha: (st && st.sha) || '', at: (st && st.at) || 0, last: (st && st.last) || null }; };
+  // باقي البرامج على نفس الجهاز: كل واحد بيكتب حالته هنا (tools/others/autodeploy.js)
+  const others = () => { try { const d = path.join(process.env.ProgramData || require('os').tmpdir(), 'auto-deploy'); return fs.readdirSync(d).filter(f => /^[\w-]+\.json$/.test(f)).map(f => { try { const o = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')); return { title: String(o.title || o.id), sha: String(o.sha || ''), at: +o.at || 0, last: o.last || null }; } catch (e) { return null; } }).filter(Boolean); } catch (e) { return []; } };
+  const view = () => { const st = readState(__dirname); return { others: others(), on: !!(process.env.MIZAN_CHILD && st), sha: (st && st.sha) || '', at: (st && st.at) || 0, last: (st && st.last) || null }; };
   app.get('/api/deploy', auth(true), (req, res) => res.json(view()));
   app.post('/api/deploy/check', auth(true), (req, res) => { if (process.env.MIZAN_CHILD && process.send) process.send('check'); res.json(view()); });
 }
