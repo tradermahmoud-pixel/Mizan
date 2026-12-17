@@ -152,7 +152,7 @@ function supervise(entry, root) {
     for (const t = Date.now(); Date.now() - t < UP_MS && !k.gone;) { if (k.up) { await sleep(3000); return !k.gone; } await sleep(200); }
     return false;
   };
-  const note = (ok, sha, msg) => { const st = readState(root) || {}; st.last = { at: Date.now(), ok, sha, msg }; writeState(root, st); share(); log((ok ? '' : 'متوقف: ') + msg); };
+  const note = (ok, sha, msg) => { const st = readState(root) || {}; st.last = { at: Date.now(), ok, sha, msg }; try { writeState(root, st); } catch (e) { log('الحالة ماتكتبتش: ' + e.message); } share(); log((ok ? '' : 'متوقف: ') + msg); };
   // حالة البرنامج في مكان واحد لكل البرامج (من غير المفتاح)
   const share = () => { try { const s = readState(root); fs.mkdirSync(SHARED, { recursive: true }); fs.writeFileSync(path.join(SHARED, s.id + '.json'), JSON.stringify({ id: s.id, title: s.title, sha: s.sha, at: s.at, last: s.last || null })); } catch (e) {} };
 

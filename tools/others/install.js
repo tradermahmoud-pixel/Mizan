@@ -1,4 +1,5 @@
 'use strict';
+if (require('fs').existsSync('C:\\MyApps\\updater\\updater.js')) { console.log('\n  Not needed: the separate updater is installed (tools/updater).\n'); process.exit(0); } // الطريقة القديمة
 /* تركيب التحديث التلقائي لباقي البرامج على السيرفر المحلي — مرة واحدة (ميزان ليه tools/m1).
    لكل برنامج في projects.json: يلاقي فولدره الشغال، يتأكد إن مفيش ملفات متعدّلة على الجهاز، ياخد نسخة احتياطية،
    ينزّل آخر نسخة من GitHub، ويفعّل autodeploy.js. أي برنامج فيه حاجة مش مطمّنة بيتساب زي ما هو والباقي بيكمّل.

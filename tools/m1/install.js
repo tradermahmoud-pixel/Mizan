@@ -1,4 +1,5 @@
 'use strict';
+if (require('fs').existsSync('C:\\MyApps\\updater\\updater.js')) { console.log('\n  Not needed: the separate updater is installed (tools/updater).\n'); process.exit(0); } // الطريقة القديمة
 /* تركيب التحديث التلقائي لميزان على السيرفر المحلي — مرة واحدة.
    بيلاقي فولدر ميزان الشغال، يتأكد إن مفيش ملفات متعدّلة على الجهاز، ياخد نسخة احتياطية، ينزّل آخر نسخة
    من GitHub، ويفعّل deploy.js. لو فيه أي حاجة مش مطمّنة بيقف من غير ما يغيّر حاجة.
