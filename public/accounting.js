@@ -19,7 +19,7 @@
     ['2104', 'مصروفات مستحقة', 'liability', '21'], ['2105', 'دائنون متنوعون', 'liability', '21'],
     ['22', 'الخصوم طويلة الأجل', 'liability', '2', 1], ['2201', 'قروض', 'liability', '22'],
     ['3', 'حقوق الملكية', 'equity', '', 1], ['3101', 'رأس المال', 'equity', '3'], ['3102', 'جاري الشركاء والمسحوبات', 'equity', '3'],
-    ['3103', 'أرصدة افتتاحية', 'equity', '3'], ['3104', 'أرباح مرحّلة', 'equity', '3'],
+    ['3103', 'أرصدة افتتاحية', 'equity', '3'], ['3104', 'أرباح مرحّلة', 'equity', '3'], ['3105', 'أرباح موزعة على المستثمرين', 'equity', '3'],
     ['4', 'الإيرادات', 'revenue', '', 1], ['4101', 'المبيعات', 'revenue', '4'], ['4102', 'مردودات المبيعات', 'revenue', '4'], ['4103', 'الخصم المسموح به', 'revenue', '4'],
     ['4201', 'الخصم المكتسب', 'revenue', '4'], ['4202', 'فروق مرتجعات المشتريات', 'revenue', '4'], ['4301', 'إيرادات أخرى', 'revenue', '4'],
     ['5', 'التكاليف والمصروفات', 'expense', '', 1], ['5101', 'تكلفة البضاعة المباعة', 'expense', '5'], ['5102', 'عجز وزيادة المخزون', 'expense', '5'],
@@ -53,6 +53,8 @@
   /* ---------------- journal generation ---------------- */
   const CAT_IN = { 'إيداع / رأس مال': '3101', 'إيرادات أخرى': '4301', 'سلفة موظف': '1105', 'سداد سلفة': '1105', 'تسويات': '3103' };
   const CAT_OUT = { 'سلفة موظف': '1105', 'رواتب': '5201', 'مسحوبات': '3102', 'تسويات': '3103', 'أصول ثابتة': '1201', 'شراء أصول': '1201' };
+  // حسابات «المستثمرين» في أورجا بتوصل ميزان ببند عام (أخرى / إيرادات أخرى) — دي حقوق ملكية، مش مصروف ولا إيراد
+  const isInvestor = c => ['أخرى', 'إيرادات أخرى'].includes(c.category) && /مستثمر/.test(c.acct || '');
   function build() {
     if (GL && GL.k === glKey()) return GL;
     const R = calc(); const DS = defSafe(); const E = []; const cats = { safes: new Set(), exp: new Set() };
@@ -90,7 +92,7 @@
       const a = +c.amount || 0; if (!a) continue; const base = { id: 'cash:' + c.id, date: c.date || '', src: 'cash', ref: c.id, no: c.no };
       if (c.kind === 'xfer') { push({ ...base, label: `تحويل من ${safeName(c.from)} إلى ${safeName(c.to)}` }, [[safeAcc(c.to), a], [safeAcc(c.from), -a]]); continue; }
       const pk = c.partyId && G('parties', c.partyId) ? G('parties', c.partyId).kind : '';
-      const who = c.partyId ? partyName(c.partyId) : (c.empId ? empName(c.empId) : '');
+      const who = c.partyId ? partyName(c.partyId) : (c.empId ? empName(c.empId) : (c.acct || ''));
       const label = `${c.nocash ? (c.category || 'إشعار') : (c.kind === 'in' ? 'سند قبض' : 'سند صرف')}${c.no ? ' #' + c.no : ''}${who ? ' — ' + who : ''}${c.note ? ' (' + c.note + ')' : ''}`;
       if (c.nocash) {
         if (!c.partyId) continue;
@@ -101,6 +103,7 @@
       const sa = safeAcc(c.safe);
       let ca;
       if (c.partyId) ca = pAcc(c.partyId, '1102');
+      else if (isInvestor(c)) ca = '3105';
       else if (c.kind === 'in') ca = CAT_IN[c.category] || (c.category === 'تحصيل من عميل' ? '1102' : c.category === 'سداد لمورد' ? '2101' : (c.empId && /سلف/.test(c.category || '') ? '1105' : '4301'));
       else ca = (c.sal ? '5201' : CAT_OUT[c.category]) || (c.category === 'سداد لمورد' ? '2101' : c.category === 'تحصيل من عميل' ? '1102' : expAcc(c.category === 'أخرى' ? 'مصروفات أخرى' : c.category));
       if (c.kind === 'in') push({ ...base, label }, [[sa, a], [ca, -a, c.partyId]]); else push({ ...base, label }, [[ca, a, c.partyId], [sa, -a]]);
