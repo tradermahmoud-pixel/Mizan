@@ -434,6 +434,7 @@ require('./orga')(app, { pool, auth, now, notify });
 notify.mount(app, { pool, auth });
 reviewer.mount(app, { pool, auth });
 presence.mount(app, { auth });
+require('./admin')(app, { pool });
 deploy.mount(app, { auth });
 
 /* ============ ترقيم الفواتير على السيرفر ============ */
