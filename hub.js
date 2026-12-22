@@ -46,6 +46,23 @@ async function handle(req, res, compute) {
   }
 }
 
+// دخول «برامجي» بباسورد المالك بدل كتابة المفتاح: verify(password, req) بترجع { status, error } لو مرفوض أو null لو تمام،
+// وساعتها الصفحة بتاخد المفتاح وتحفظه على الجهاز. الطلب لازم ييجي من صفحة برامجي نفسها.
+async function login(req, res, verify) {
+  const send = (status, obj) => { res.setHeader('Cache-Control', 'no-store'); res.status(status).json(obj); };
+  cors(req, res);
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return send(405, { error: 'method' });
+  if (!ORIGINS.includes(req.headers.origin)) return send(403, { error: 'origin' });
+  const key = process.env.HUB_KEY || '';
+  if (key.length < 16) return send(404, { error: 'off' });
+  const no = await verify(String((req.body && req.body.password) || ''), req);
+  if (no) return send(no.status, { error: no.error });
+  send(200, { ok: true, key });
+}
+
 const n0 = (v) => Math.round(+v || 0).toLocaleString('en-US');
 
-module.exports = { handle, n0 };
+module.exports = { handle, login, n0 };

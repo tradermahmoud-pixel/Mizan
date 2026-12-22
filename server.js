@@ -189,6 +189,16 @@ app.all('/hub-kpi', (req, res) => hub.handle(req, res, async () => {
   if (!v || !v.data) return { hero: null, stats: [], note: 'الأرقام بتوصل أول ما حد يفتح ميزان بحساب مدير' };
   return { ...v.data, at: v.at };
 }));
+// دخول «برامجي» بباسورد مالك ميزان بس (مش المديرين التانيين)، وبنفس حد المحاولات بتاع شاشة الدخول
+app.all('/hub-login', express.json({ limit: '2kb' }), (req, res, next) => hub.login(req, res, async password => {
+  const key = req.ip + '|hub-login', a = throttled(key);
+  if (a.n >= 8) return { status: 429, error: 'محاولات كثيرة — حاول بعد ربع ساعة' };
+  a.n++; attempts.set(key, a);
+  const { rows } = await pool.query('SELECT pass FROM users WHERE owner AND NOT disabled AND portal_party IS NULL');
+  if (!password || !rows.some(u => checkPw(password, u.pass))) return { status: 401, error: 'الباسورد غلط' };
+  attempts.delete(key);
+  return null;
+}).catch(next));
 app.use('/api', express.json({ limit: '80mb' }));
 /* simple CSRF guard: state-changing API calls must come from our own pages */
 app.use('/api', (req, res, next) => {
