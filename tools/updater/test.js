@@ -70,6 +70,7 @@ const step = m => console.log('• ' + m);
   step('تعديل جديد على ميزان بينزل لوحده'); let s0 = started('pharmacy');
   let c = commit('mizan', { 'server.js': server('2'), 'public/a.js': 'newer\n', 'package.json': '{"name":"x","version":"2.0.0"}' }); await until(() => status('mizan').sha === c, 40000, 'mizan 2'); assert.equal((await get(PORTS.mizan)).v, '2'); assert.equal(started('pharmacy'), s0, 'other app restarted');
   step('فولدر فرعي + فرع مختلف (المحفظة)'); c = commit('wallet', { 'server.js': server('2') }); await until(() => status('wallet').sha === c, 40000, 'wallet 2'); assert.equal((await get(PORTS.wallet)).v, '2');
+  step('برنامج بيفتح ببطء (4 ثواني): بيتحدّث عادي'); c = commit('wallet', { 'server.js': server('2s', 'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,4000);') }); await until(() => status('wallet').sha === c, 45000, 'slow start'); assert.equal((await get(PORTS.wallet)).v, '2s');
   step('ملف بنهايات سطور ويندوز مابيتحسبش تعديل'); c = commit('pharmacy', { 'public/a.js': 'two\n' }); await until(() => status('pharmacy').sha === c, 40000, 'crlf'); assert.equal(fs.readFileSync(path.join(dirOf('pharmacy'), 'public/a.js'), 'utf8'), 'two\n');
 
   step('نسخة بتقع بعد 3 ثواني: بيرجع للقديمة ومابيكررش');

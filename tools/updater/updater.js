@@ -164,7 +164,7 @@ async function steady(a, after) {
   let since = 0, run = 0;
   for (const t = Date.now(); Date.now() - t < UP_MS;) {
     const p = proc(a.id), fresh = !p || (p.pid && p.startedAt > after), ok = fresh && await health(a.port);
-    if (!ok || (p && p.startedAt !== run)) { since = ok ? Date.now() : 0; run = p ? p.startedAt : 0; }
+    if (!ok) since = 0; else if (!since || (p && p.startedAt !== run)) { since = Date.now(); run = p ? p.startedAt : 0; } // العدّاد بيبدأ من أول رد، حتى لو البرنامج اتأخر في الفتح
     if (since && Date.now() - since >= STEADY) return true;
     await sleep(1000);
   }
